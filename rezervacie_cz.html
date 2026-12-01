@@ -1,0 +1,588 @@
+<!doctype html><html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<title>Rezervácie CZ vozidiel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+
+<style>
+:root{
+  --navy:#14162b; --navy-2:#1f2340; --accent:#c8102e; --accent-2:#e8384f;
+  --gold:#a08b52;
+  --bg:#f4f4f7; --card:#ffffff; --surface-2:#fafafb;
+  --text:#14162b; --muted:#6b6f80; --border:#e4e4ec;
+  --green:#0f7a56; --green-bg:#dcf5ea;
+  --amber:#a86a09; --amber-bg:#fdf0d5;
+  --red:#b4243a; --red-bg:#fbe3e7;
+  --shadow:0 1px 2px rgba(20,22,43,.06),0 8px 24px rgba(20,22,43,.06);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e0f1a; --card:#181a2b; --surface-2:#1e2135;
+    --text:#eceef6; --muted:#9aa0b5; --border:#2b2f47;
+    --green:#4ad3a0; --green-bg:#123527;
+    --amber:#f0b354; --amber-bg:#3a2a0e;
+    --red:#ff8a9c; --red-bg:#3d1620;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e0f1a; --card:#181a2b; --surface-2:#1e2135;
+  --text:#eceef6; --muted:#9aa0b5; --border:#2b2f47;
+  --green:#4ad3a0; --green-bg:#123527;
+  --amber:#f0b354; --amber-bg:#3a2a0e;
+  --red:#ff8a9c; --red-bg:#3d1620;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg); color:var(--text); min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+.hidden{display:none !important}
+:focus-visible{outline:2px solid var(--accent-2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+
+/* ---------- LOGIN ---------- */
+.login-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;
+  background:linear-gradient(135deg,#14162b 0%,#1b2140 55%,#0f3460 100%)}
+.login-card{background:var(--card);border-radius:18px;max-width:430px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.4);overflow:hidden}
+.login-card .card-header{background:#000;padding:30px 32px 22px;text-align:center}
+.login-card .card-header .logo-img{max-width:260px;width:100%}
+.login-card .card-header h2{color:#fff;font-size:21px;font-weight:700;margin-top:18px;letter-spacing:-.01em}
+.login-card .card-header p{color:rgba(255,255,255,.5);font-size:12.5px;margin-top:5px}
+.login-card .card-body{padding:26px 32px 30px;display:flex;flex-direction:column;gap:8px}
+.field-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.login-card select,.login-card input{width:100%;padding:13px 15px;border:2px solid var(--border);border-radius:10px;font-size:15px;background:var(--surface-2)}
+.login-card select:focus,.login-card input:focus{outline:none;border-color:var(--accent)}
+.btn-login{width:100%;padding:14px;background:var(--navy);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:600;margin-top:12px;transition:background .2s}
+.btn-login:hover{background:var(--navy-2)}
+.login-note{font-size:12px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.5}
+.login-err{font-size:12.5px;color:var(--red);font-weight:600;margin-top:2px}
+.login-card .card-header .gae-section{margin-top:16px;border-top:1px solid rgba(255,255,255,.15);padding-top:13px}
+.login-card .card-header .gae-logo{max-width:78px;opacity:.85}
+.header .gae-mark{height:22px;object-fit:contain;opacity:.85;border-left:1px solid rgba(255,255,255,.18);padding-left:14px}
+@media (max-width:640px){.header .gae-mark{display:none}}
+
+/* ---------- HEADER ---------- */
+.header{background:var(--navy);color:#fff;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;position:sticky;top:0;z-index:60}
+.header .brand{display:flex;align-items:center;gap:14px;min-width:0}
+.header .brand img{height:26px;object-fit:contain}
+.header .ga-label{color:var(--gold);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.14em}
+.header h1{font-size:16.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.header .who{display:flex;align-items:center;gap:10px;font-size:12.5px;color:rgba(255,255,255,.78)}
+.header .dot{width:7px;height:7px;border-radius:50%;background:#3ddc9a}
+.header .logout{background:rgba(255,255,255,.13);border:none;color:#fff;padding:5px 11px;border-radius:7px;font-size:12px}
+.header .logout:hover{background:rgba(255,255,255,.24)}
+
+.demo-banner{background:var(--amber-bg);color:var(--amber);font-size:12.5px;font-weight:600;text-align:center;padding:7px 16px;border-bottom:1px solid var(--border)}
+
+/* ---------- LAYOUT ---------- */
+.wrap{max-width:1240px;margin:0 auto;padding:18px 22px 64px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.tabs{display:flex;gap:4px;background:var(--card);padding:4px;border-radius:11px;box-shadow:var(--shadow)}
+.tabs button{border:none;background:transparent;color:var(--muted);padding:8px 15px;border-radius:8px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+.tabs button.on{background:var(--navy);color:#fff}
+.tabs .count{background:rgba(0,0,0,.08);border-radius:20px;padding:1px 7px;font-size:11px;font-weight:700}
+.tabs button.on .count{background:rgba(255,255,255,.2)}
+.btn-primary{background:var(--accent);color:#fff;border:none;padding:10px 17px;border-radius:10px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:7px;box-shadow:0 2px 10px rgba(200,16,46,.25)}
+.btn-primary:hover{background:var(--accent-2)}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--border);padding:9px 15px;border-radius:10px;font-size:13px;font-weight:600}
+.btn-ghost:hover{border-color:var(--muted)}
+
+/* ---------- FILTERS ---------- */
+.filters{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 15px;margin-bottom:18px;display:flex;flex-direction:column;gap:11px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{border:1px solid var(--border);background:var(--surface-2);color:var(--muted);border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:600}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.filter-row{display:flex;gap:9px;flex-wrap:wrap}
+.filter-row select,.filter-row input{flex:1;min-width:150px;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);font-size:13px}
+.filter-row select:focus,.filter-row input:focus{outline:none;border-color:var(--accent)}
+
+/* ---------- GRID + CARDS ---------- */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:16px;align-items:start}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;border:1px solid transparent;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--border)}
+.card .photo{position:relative;aspect-ratio:16/10;background:linear-gradient(140deg,#1f2340,#3a4066);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.card .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.card .photo .ph-text{color:rgba(255,255,255,.5);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.pill{position:absolute;top:9px;font-size:10.5px;font-weight:700;letter-spacing:.05em;padding:4px 9px;border-radius:7px;text-transform:uppercase;backdrop-filter:blur(4px)}
+.pill.left{left:9px;background:rgba(0,0,0,.62);color:#fff}
+.pill.right{right:9px}
+.card .body{padding:13px 15px 0;display:flex;flex-direction:column;gap:7px;flex:1}
+.card .model{font-size:16px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
+.card .spec{font-size:12.5px;color:var(--muted);line-height:1.5;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.swatch{width:13px;height:13px;border-radius:4px;border:1px solid rgba(0,0,0,.18);flex:none}
+.card .vin{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
+.card .foot{border-top:1px solid var(--border);margin-top:11px;padding:10px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dealer{font-size:12.5px;font-weight:600;line-height:1.35;min-width:0}
+.dealer small{display:block;font-weight:500;color:var(--muted);font-size:11.5px}
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:7px;white-space:nowrap}
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.b-navy{background:var(--navy);color:#fff}
+.empty{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:52px 24px;text-align:center;color:var(--muted);font-size:14px;line-height:1.6}
+.empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+
+/* ---------- WANTED (dopyt) ---------- */
+.want-list{display:flex;flex-direction:column;gap:11px}
+.want{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;display:flex;gap:14px;align-items:flex-start;border-left:3px solid var(--gold)}
+.want .w-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.want .w-title{font-size:15px;font-weight:700}
+.want .w-note{font-size:13px;color:var(--muted);line-height:1.5}
+
+/* ---------- MODAL ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,11,22,.66);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;z-index:100;overflow-y:auto}
+.modal{background:var(--card);border-radius:16px;width:100%;max-width:620px;box-shadow:0 24px 60px rgba(0,0,0,.4);overflow:hidden;margin:auto}
+.modal .m-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border)}
+.modal .m-head h3{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.modal .m-close{background:var(--surface-2);border:1px solid var(--border);width:30px;height:30px;border-radius:8px;font-size:16px;line-height:1;color:var(--muted)}
+.modal .m-body{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.modal .m-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap;background:var(--surface-2)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fld{display:flex;flex-direction:column;gap:5px}
+.fld.full{grid-column:1/-1}
+.fld label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.fld select,.fld input,.fld textarea{padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);font-size:14px;width:100%}
+.fld select:focus,.fld input:focus,.fld textarea:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.fld textarea{resize:vertical;min-height:64px;line-height:1.5}
+.fld .hint{font-size:11.5px;color:var(--muted)}
+.fld .err{font-size:11.5px;color:var(--red);font-weight:600}
+.color-opt{display:flex;align-items:center;gap:8px}
+.photo-zone{border:2px dashed var(--border);border-radius:11px;padding:16px;text-align:center;color:var(--muted);font-size:13px;background:var(--surface-2)}
+.photo-zone strong{color:var(--text)}
+.thumbs{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px}
+.thumb{position:relative;width:88px;height:62px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb button{position:absolute;top:3px;right:3px;background:rgba(0,0,0,.65);color:#fff;border:none;width:19px;height:19px;border-radius:5px;font-size:12px;line-height:1}
+.detail-photo{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:11px;background:var(--surface-2)}
+.detail-strip{display:flex;gap:7px;margin-top:8px}
+.detail-strip img{width:64px;height:44px;object-fit:cover;border-radius:6px;border:2px solid transparent;cursor:pointer}
+.detail-strip img.on{border-color:var(--accent)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;font-size:13.5px}
+.kv dt{color:var(--muted);font-weight:600}
+.kv dd{font-weight:600;text-align:right}
+.contact-box{background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.contact-box .c-name{font-size:14px;font-weight:700}
+.contact-box .c-sub{font-size:12px;color:var(--muted)}
+.btn-call{background:var(--green);color:#fff;border:none;padding:9px 15px;border-radius:9px;font-weight:600;font-size:13.5px;text-decoration:none;display:inline-flex;gap:7px;align-items:center}
+.note-box{background:var(--surface-2);border-left:3px solid var(--gold);padding:11px 13px;border-radius:0 9px 9px 0;font-size:13.5px;line-height:1.55;color:var(--text)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 22px;border-radius:10px;font-size:13.5px;box-shadow:0 8px 26px rgba(0,0,0,.3);z-index:200;display:none}
+
+@media (max-width:640px){
+  .header{padding:10px 14px}
+  .header h1{font-size:15px}
+  .wrap{padding:14px 14px 60px}
+  .form-grid{grid-template-columns:1fr}
+  .tabs{width:100%;overflow-x:auto}
+  .toolbar .btn-primary{width:100%;justify-content:center}
+}
+</style>
+<style>
+/* doplnky k štýlu Burzy */
+.wrap{padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
+@media (max-width:640px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+.header{top:env(safe-area-inset-top,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:61;background:var(--navy)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.sum{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 15px}
+.sum b{display:block;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sum span{font-size:12px;color:var(--muted)}
+.vtable-box{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow-x:auto}
+table.vt{width:100%;border-collapse:collapse;font-size:13.5px}
+.vt th{text-align:left;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 12px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface-2)}
+.vt td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.vt tr:last-child td{border-bottom:none}
+.vt .m{font-weight:700}
+.vt .sub{font-size:12px;color:var(--muted)}
+.col{display:flex;align-items:center;gap:8px}
+.btn-res{background:var(--accent);color:#fff;border:none;padding:7px 13px;border-radius:8px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.btn-res:hover{background:var(--accent-2)}
+.btn-res:disabled{background:var(--border);color:var(--muted);cursor:not-allowed}
+.btn-sm{background:var(--card);border:1px solid var(--border);padding:6px 11px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap}
+.btn-sm:hover{border-color:var(--muted)}
+.btn-sm.ok{background:var(--green-bg);color:var(--green);border-color:transparent}
+.btn-sm.no{background:var(--red-bg);color:var(--red);border-color:transparent}
+.limit-note{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:11px 15px;font-size:13px;line-height:1.55;margin-bottom:16px;border-left:3px solid var(--gold)}
+.limit-note b{font-variant-numeric:tabular-nums}
+.quota{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.q{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:7px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted)}
+.q.full{background:var(--amber-bg);color:var(--amber);border-color:transparent}
+.actions-cell{display:flex;gap:6px;flex-wrap:wrap}
+.start-note{background:var(--navy);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}
+.start-note b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+</style>
+
+<!-- ===================== LOGIN ===================== -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="card-header">
+      <img src="data:," data-logo="oj" alt="OMODA | JAECOO" class="logo-img">
+      <div class="gae-section"><img src="data:," data-logo="gae" alt="Grand Automotive" class="gae-logo"></div>
+      <h2>Rezervácie vozidiel z ČR</h2>
+      <p>Voľné nové vozidlá z českého skladu pre slovenských dílerov</p>
+    </div>
+    <div class="card-body">
+      <div class="field-label">Predajné miesto</div>
+      <select id="dealerSelect"><option value="">Vyber svoje predajné miesto…</option></select>
+      <div class="field-label" style="margin-top:12px">Prístupový kód</div>
+      <input id="codeInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4-miestny kód">
+      <p class="login-err hidden" id="loginErr">Nesprávny kód pre toto predajné miesto.</p>
+      <button class="btn-login" id="btnLogin">Vstúpiť</button>
+      <p class="login-note">Prihlasuješ sa rovnakým kódom ako do Burzy vozidiel. Rezervácia je záväzná až po potvrdení od Grand Automotive.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app" class="hidden">
+  <div class="header">
+    <div class="brand">
+      <img src="data:," data-logo="oj" alt="OMODA | JAECOO">
+      <div>
+        <div class="ga-label">Grand Automotive</div>
+        <h1>Rezervácie CZ vozidiel</h1>
+      </div>
+      <img src="data:," data-logo="gae" alt="" class="gae-mark">
+    </div>
+    <div class="who">
+      <span class="dot"></span>
+      <span id="whoLabel">—</span>
+      <button class="logout" id="btnLogout">Odhlásiť</button>
+    </div>
+  </div>
+  <div id="demoBanner" class="demo-banner hidden">Náhľad: rezervácie sa ukladajú len v tomto prehliadači. Ostrá verzia ich ukladá do spoločnej databázy.</div>
+
+  <div class="wrap">
+    <div class="summary" id="summary"></div>
+    <div class="start-note hidden" id="startNote"></div>
+    <div class="limit-note" id="limitNote"></div>
+
+    <div class="toolbar">
+      <div class="tabs">
+        <button id="tab-ponuka" class="on" data-tab="ponuka">Voľné vozidlá <span class="count" id="cnt-ponuka">0</span></button>
+        <button id="tab-moje" data-tab="moje">Moje rezervácie <span class="count" id="cnt-moje">0</span></button>
+        <button id="tab-vsetky" class="hidden" data-tab="vsetky">Všetky rezervácie <span class="count" id="cnt-vsetky">0</span></button>
+      </div>
+      <div id="adminActions" class="hidden" style="display:flex;gap:9px;flex-wrap:wrap">
+        <button class="btn-ghost" id="btnLimits">Limity: zapnuté</button>
+        <button class="btn-ghost" id="btnCopy">Kopírovať do Excelu</button>
+        <button class="btn-primary" id="btnExport">Stiahnuť export (Excel)</button>
+      </div>
+    </div>
+
+    <div class="filters" id="filters">
+      <div class="chips" id="modelChips"></div>
+      <div class="filter-row">
+        <select id="fType"><option value="">Všetky pohony</option></select>
+        <select id="fTrim"><option value="">Všetky výbavy</option></select>
+        <select id="fColor"><option value="">Všetky farby</option></select>
+        <input id="fSearch" type="search" placeholder="Hľadať VIN alebo špecifikáciu…">
+      </div>
+    </div>
+
+    <div id="view"></div>
+  </div>
+</div>
+
+<div id="modalHost"></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+<script>
+/* ============================================================
+   REZERVÁCIE CZ VOZIDIEL — O&J Slovakia
+   Firebase: ga-vehicles / uzol "rezervacieCZ"
+   Zoznam vozidiel je v súbore (VOZIDLA), vo Firebase sú len rezervácie.
+   Ak sa Firebase nenačíta (náhľad), appka beží v DEMO režime.
+   ============================================================ */
+const FB_CONFIG = { databaseURL: "https://ga-vehicles-default-rtdb.europe-west1.firebasedatabase.app" };
+const NODE = "rezervacieCZ";
+
+/* Predajné miesta – rovnaké ako v Burze vozidiel */
+const DEALERS = {
+  OSK0010:{name:'BUILT',city:'Prešov'},        OSK0011:{name:'BUILT',city:'Košice'},
+  OSK0020:{name:'AUTOŠTÝL',city:'Trenč. Turná'},OSK0021:{name:'AUTOŠTÝL',city:'Bratislava'},
+  OSK0030:{name:'Béhr a Béhr',city:'Trnava'},  OSK0040:{name:'AUTOVENDY',city:'Plavnica'},
+  OSK0050:{name:'AUTO VIBA',city:'Lučenec'},   OSK0060:{name:'J.M.MARTIN',city:'Martin'},
+  OSK0080:{name:'LION CAR',city:'B. Bystrica'},OSK0090:{name:'UNICAR',city:'L. Mikuláš'},
+  OSK0100:{name:'M.A.N. SK',city:'Komárno'},   OSK0110:{name:'WINKLER',city:'Michalovce'},
+  OSK0120:{name:'FINAL-CD',city:'Bratislava'}, OSK0130:{name:'Auto Becchi',city:'Žilina'},
+  OSK0140:{name:'AUTO-RÁCZ',city:'Levice'},    OSK0150:{name:'MOTORBOX',city:'Tovarníky'},
+  OSK0151:{name:'MOTORBOX',city:'Bojnice'},    OSK0160:{name:'AUTO SWAM',city:'Košice'},
+  OSK0170:{name:'ALBEX PLUS',city:'Nitra'},    OSK0180:{name:'Benrox Plus',city:'Humenné'},
+  OSK0190:{name:'Autoteam',city:'Stupava'},    OSK0200:{name:'Petro Cars',city:'Galanta'},
+  OSK0210:{name:'EKOAUTO',city:'Bardejov'}
+};
+const CODES = {
+  OSK0010:'8632', OSK0011:'5428', OSK0020:'3554', OSK0021:'4828', OSK0030:'8901',
+  OSK0040:'6693', OSK0050:'5017', OSK0060:'8281', OSK0080:'6465', OSK0090:'3194',
+  OSK0100:'9270', OSK0110:'9446', OSK0120:'3032', OSK0130:'4467', OSK0140:'4722',
+  OSK0150:'7741', OSK0151:'1303', OSK0160:'5461', OSK0170:'7628', OSK0180:'5508',
+  OSK0190:'2090', OSK0200:'2917', OSK0210:'5307', ADMIN:'9111'
+};
+const ADMIN_PARAM = 'ga2026';
+
+/* Limit: na jedno predajné miesto najviac ceil(počet áut v skupine / počet predajných miest)
+   v každej skupine model + pohon + výbava, spolu najviac CELKOVY_LIMIT áut. */
+const CELKOVY_LIMIT = 7;
+
+/* Začiatok rezervácií (čas Bratislava). Pred týmto časom vidia díleri ponuku, ale rezervovať nemôžu. */
+const START = new Date('2026-12-01T15:00:00+01:00');
+let timeOffset=0;
+const now=()=>Date.now()+timeOffset;
+const isOpen=()=>now()>=START.getTime();
+
+const HEX = {'Carbon Black':'#16171b','Khaki White':'#e6e3da','Moonlight Silver':'#b6bbc0','Blood Red':'#8c1420','Phantom Gray':'#6d727a',
+  'Misty Green':'#7e8e7a','Aviation Silver':'#aeb3b8','Matte Gray':'#7c8085','Olive Gray':'#6b6a5a','Model Green':'#3e5145',
+  'Platinum Silver':'#c3c5c7','Black Knight':'#1b1e2a','Tech Gray':'#9aa0a6'};
+const HEX2 = {'Carbon Black & Moonlight Silver':['#16171b','#b6bbc0'],'Carbon Black & Olive Gray':['#16171b','#6b6a5a'],
+  'Carbon Black & Model Green':['#16171b','#3e5145'],'Khaki White + čierna strecha':['#e6e3da','#16171b']};
+
+const VOZIDLA = [{"vin": "LVVDD21B5TC199721", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B7TC174383", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B1TC174377", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B4TC174390", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B6TC082830", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B3TC082834", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B5TC174320", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Model Green", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B1TC200797", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Model Green", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B8TC174022", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Model Green", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B1TC200671", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Moonlight Silver", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B3TC200672", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Moonlight Silver", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B1TC200685", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Moonlight Silver", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B2TC174033", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Olive Gray", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B5TC174043", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Olive Gray", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B1TC152394", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Carbon Black & Olive Gray", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B2TC119954", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B7TC119934", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B9TC119482", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Model Green", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B2TC174369", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Model Green", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B4TC152552", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Model Green", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDD21B5TC119480", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Exclusive", "farba": "Olive Gray", "interier": "Black", "spec": "AWD, MY25"}, {"vin": "LVVDB21B9TC172947", "model": "JAECOO 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Luxury", "farba": "Khaki White", "interier": "Black", "spec": "FWD, MY25"}, {"vin": "LNNBBDEEXTC173919", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC173929", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE0TC173931", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE6TC173920", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE6TC173934", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE8TC173918", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEEXTC173922", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE4TC174435", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE0TC174433", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE7TC174431", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE9TC174432", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE9TC124422", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE5TC124420", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE6TC124426", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE7TC124418", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE4TC124425", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE7TC124421", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE3TC173924", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE9TC124419", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC124424", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC124956", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black & Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE7TC124953", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black & Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE0TC124776", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black & Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC125007", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black & Olive Gray", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC124990", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Carbon Black & Olive Gray", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE1TC174313", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE1TC124415", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEEXTC124414", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE3TC124416", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEEXTC174312", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE0TC174304", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE7TC174428", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE9TC174429", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE5TC174427", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE0TC124521", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC124522", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC124519", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE9TC174303", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE5TC174301", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE9TC152382", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Moonlight Silver", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE0TC174271", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Olive Gray", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBBDEE2TC174272", "model": "JAECOO 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Olive Gray", "interier": "Black", "spec": "FWD"}, {"vin": "LNNBDDEH0TD245810", "model": "JAECOO 8", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH0TD245807", "model": "JAECOO 8", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH8TD248308", "model": "JAECOO 8", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Olive Gray", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH9TD249029", "model": "JAECOO 8", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Platinum Silver", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH4TD249035", "model": "JAECOO 8", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Exclusive", "farba": "Platinum Silver", "interier": "Black", "spec": "AWD"}, {"vin": "LVVDB21B7TD272572", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Blood Red", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B8TD223137", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Blood Red", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B6TD223136", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Blood Red", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21BXTD223141", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Blood Red", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B3TD224650", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Carbon Black", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21BXTD224645", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Khaki White", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B7TD224649", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Khaki White", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B5TD224648", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Khaki White", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B7TD223128", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Basic", "farba": "Phantom Gray", "interier": "Black", "spec": "Heat Pack, facelift"}, {"vin": "LVVDB21B9TD244286", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B2TD244291", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B4TD244292", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B7TD244299", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21BXTD244300", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B5TD214329", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B4TD209428", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Aviation Silver", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B9TD244272", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B8TD244277", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B1TD244279", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B8TD244280", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21BXTD244281", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B1TD244282", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B3TD244283", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Blood Red", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B4TD244258", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B6TD244259", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B2TD244260", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B4TD244261", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B4TD272609", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B1TD272566", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21BXTD214343", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White + čierna strecha", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B1TD214344", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White + čierna strecha", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B5TD272568", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White + čierna strecha", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B3TD244252", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B5TD244253", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B9TD244241", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B0TD244242", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B2TD244243", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B8TD244246", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21BXTD244247", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B1TD244248", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVVDB21B3TD244249", "model": "OMODA 5", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Phantom Gray", "interier": "Black", "spec": "facelift"}, {"vin": "LVUGFB221TDL89925", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB224TDM58736", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB229TDL68398", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB223TDL89859", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB227TDL65726", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB227TDL74913", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Matte Gray", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB224TDL74898", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Matte Gray", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB225TDL74909", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Matte Gray", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB228TDL74886", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Matte Gray", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB22XTDL91897", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB225TDL74943", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB229TDL74945", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGFB227TDL74927", "model": "OMODA 7", "typ": "ICE", "motor": "1.6 tGDI", "vybava": "Premium", "farba": "Moonlight Silver", "interier": "Black", "spec": "AWD"}, {"vin": "LVUGTBCD9TDN04408", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD1TDN04404", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD5TDN04406", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD5TDM34289", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD4TDM34283", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD3TDN04405", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD7TDM33970", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD1TDM33978", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD6TDM60562", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD4TDM60558", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD0TDM60556", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Misty Green", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD0TDN04412", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Moonlight Silver", "interier": "Black", "spec": "sliding screen"}, {"vin": "LVUGTBCD8TDM34268", "model": "OMODA 7", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Moonlight Silver", "interier": "Black", "spec": "sliding screen"}, {"vin": "LNNBDDEH7TG043996", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Black Knight", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH4TG052042", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH9TG041649", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH3TG041646", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH5TG041650", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH4TG041641", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH6TG041639", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH8TG041643", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Carbon Black", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH4TG032115", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH8TG041531", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Khaki White", "interier": "Black", "spec": "AWD"}, {"vin": "LNNBDDEH7TG041665", "model": "OMODA 9", "typ": "PHEV", "motor": "1.5 TGDI", "vybava": "Premium", "farba": "Matte Gray", "interier": "Black", "spec": "AWD"}];
+
+/* ---------- STATE ---------- */
+let db=null, DEMO=false, isAdmin=false, me=null;
+let rez={}, nastavenia={limityVypnute:false};
+let tab='ponuka';
+let filter={model:'',typ:'',vybava:'',farba:'',q:''};
+
+/* ---------- HELPERS ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dLabel=c=>DEALERS[c]?`${DEALERS[c].name} — ${DEALERS[c].city}`:(c==='ADMIN'?'Grand Automotive':c);
+const POCET_MIEST=Object.keys(DEALERS).length;
+const grp=v=>`${v.model}|${v.typ}|${v.vybava}`;
+const grpLabel=g=>{const [m,t,vy]=g.split('|'); return `${m} ${t} ${vy}`;};
+const GRP_TOTAL={}; VOZIDLA.forEach(v=>{GRP_TOTAL[grp(v)]=(GRP_TOTAL[grp(v)]||0)+1;});
+const grpLimit=g=>Math.max(1,Math.ceil(GRP_TOTAL[g]/POCET_MIEST));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);}
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+function swatch(f){const p=HEX2[f]; const st=p?`background:linear-gradient(135deg,${p[0]} 0 50%,${p[1]} 50% 100%)`:`background:${HEX[f]||'#999'}`; return `<span class="swatch" style="${st}"></span>`;}
+function fmtTime(iso){if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('sk-SK')+' '+d.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'});}
+const byVin=Object.fromEntries(VOZIDLA.map(v=>[v.vin,v]));
+const myRez=()=>Object.entries(rez).filter(([k,r])=>r.dealer===me);
+const usedInGroup=(dealer,g)=>Object.entries(rez).filter(([vin,r])=>r.dealer===dealer&&byVin[vin]&&grp(byVin[vin])===g).length;
+const usedTotal=dealer=>Object.values(rez).filter(r=>r.dealer===dealer).length;
+function canReserve(v){
+  if(rez[v.vin]) return {ok:false,why:'rezervované'};
+  if(!DEALERS[me]) return {ok:false,why:''};
+  if(!isOpen()) return {ok:false,why:'rezervácie začínajú o 15:00',closed:true};
+  if(nastavenia.limityVypnute) return {ok:true};
+  const g=grp(v);
+  if(usedInGroup(me,g)>=grpLimit(g)) return {ok:false,why:`limit ${grpLimit(g)} ks pre ${grpLabel(g)}`};
+  if(usedTotal(me)>=CELKOVY_LIMIT) return {ok:false,why:`limit ${CELKOVY_LIMIT} áut spolu`};
+  return {ok:true};
+}
+
+/* ---------- BOOT ---------- */
+function boot(){
+  const p=new URLSearchParams(location.search); isAdmin=p.get('admin')===ADMIN_PARAM;
+  const sel=$('dealerSelect');
+  Object.keys(DEALERS).sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=`${DEALERS[c].name} — ${DEALERS[c].city} (${c})`;sel.appendChild(o);});
+  if(isAdmin){const o=document.createElement('option');o.value='ADMIN';o.textContent='⚙ Grand Automotive (importér)';sel.appendChild(o);}
+  const saved=store('rez_dealer'); if(saved&&CODES[saved]&&[...sel.options].some(o=>o.value===saved)) sel.value=saved;
+  $('btnLogin').addEventListener('click',login);
+  $('codeInput').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+  $('btnLogout').addEventListener('click',logout);
+  document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+  $('btnLimits').addEventListener('click',toggleLimits);
+  $('btnCopy').addEventListener('click',copyRez);
+  $('btnExport').addEventListener('click',exportRez);
+  const uniq=k=>[...new Set(VOZIDLA.map(v=>v[k]))].sort();
+  uniq('typ').forEach(t=>$('fType').add(new Option(t,t)));
+  ['Basic','Comfort','Select','Premium','Luxury','Exclusive'].filter(t=>uniq('vybava').includes(t)).forEach(t=>$('fTrim').add(new Option(t,t)));
+  uniq('farba').forEach(t=>$('fColor').add(new Option(t,t)));
+  [['fType','typ'],['fTrim','vybava'],['fColor','farba']].forEach(([id,k])=>$(id).addEventListener('change',()=>{filter[k]=$(id).value;render();}));
+  $('fSearch').addEventListener('input',()=>{filter.q=$('fSearch').value.toLowerCase().trim();render();});
+  renderChips();
+  initData();
+}
+function initData(){
+  try{
+    if(typeof firebase==='undefined') throw new Error('no firebase');
+    firebase.initializeApp(FB_CONFIG); db=firebase.database();
+    db.ref(NODE+'/rezervacie').on('value',s=>{rez=s.val()||{};render();});
+    db.ref(NODE+'/nastavenia').on('value',s=>{nastavenia=Object.assign({limityVypnute:false},s.val()||{});render();});
+    db.ref('.info/serverTimeOffset').on('value',s=>{timeOffset=s.val()||0;render();});
+  }catch(e){
+    DEMO=true; $('demoBanner').classList.remove('hidden');
+    try{rez=JSON.parse(store('rez_demo')||'{}')}catch(_){rez={};}
+    if(!isAdmin){const sel=$('dealerSelect'); if(![...sel.options].some(o=>o.value==='ADMIN')) sel.add(new Option('⚙ Grand Automotive (importér)','ADMIN'));}
+    render();
+  }
+}
+function saveDemo(){store('rez_demo',JSON.stringify(rez));}
+
+/* ---------- LOGIN ---------- */
+function login(){
+  const v=$('dealerSelect').value;
+  if(!v){toast('Vyber predajné miesto');return;}
+  if($('codeInput').value.trim()!==CODES[v]){$('loginErr').classList.remove('hidden');$('codeInput').select();return;}
+  $('loginErr').classList.add('hidden');
+  me=v; store('rez_dealer',v);
+  $('whoLabel').textContent=dLabel(v);
+  $('loginScreen').classList.add('hidden'); $('app').classList.remove('hidden');
+  const adm=me==='ADMIN';
+  $('tab-vsetky').classList.toggle('hidden',!adm);
+  $('tab-moje').classList.toggle('hidden',adm);
+  $('adminActions').classList.toggle('hidden',!adm);
+  setTab('ponuka');
+}
+function logout(){me=null;$('app').classList.add('hidden');$('loginScreen').classList.remove('hidden');$('codeInput').value='';}
+function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('filters').classList.toggle('hidden',t!=='ponuka');render();}
+
+/* ---------- RENDER ---------- */
+function renderChips(){
+  const models=[...new Set(VOZIDLA.map(v=>v.model))].sort();
+  $('modelChips').innerHTML=['',...models].map(m=>`<button class="chip${filter.model===m?' on':''}" data-m="${esc(m)}">${m?esc(m):'Všetky modely'}</button>`).join('');
+  $('modelChips').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{filter.model=b.dataset.m;renderChips();render();}));
+}
+function filtered(){
+  return VOZIDLA.filter(v=>!rez[v.vin]
+    &&(!filter.model||v.model===filter.model)&&(!filter.typ||v.typ===filter.typ)
+    &&(!filter.vybava||v.vybava===filter.vybava)&&(!filter.farba||v.farba===filter.farba)
+    &&(!filter.q||(v.vin+' '+v.spec+' '+v.farba).toLowerCase().includes(filter.q)));
+}
+function render(){
+  if(!me) return;
+  const free=VOZIDLA.filter(v=>!rez[v.vin]).length, all=Object.keys(rez).length;
+  const conf=Object.values(rez).filter(r=>r.stav==='potvrdene').length;
+  const mine=me==='ADMIN'?0:myRez().length;
+  const sums=me==='ADMIN'
+    ?[[VOZIDLA.length,'vozidiel v ponuke'],[free,'voľných'],[all-conf,'čaká na potvrdenie'],[conf,'potvrdených']]
+    :[[free,'voľných vozidiel'],[mine,'mojich rezervácií'],[nastavenia.limityVypnute?'bez limitu':(CELKOVY_LIMIT-usedTotal(me)),'môžem ešte rezervovať']];
+  $('summary').innerHTML=sums.map(([n,l])=>`<div class="sum"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('');
+  renderLimitNote();
+  renderStart();
+  $('cnt-ponuka').textContent=free; $('cnt-moje').textContent=mine; $('cnt-vsetky').textContent=all;
+  $('btnLimits').textContent=nastavenia.limityVypnute?'Limity: vypnuté':'Limity: zapnuté';
+  if(tab==='ponuka') renderOffer(); else renderRez(tab==='moje');
+}
+function renderLimitNote(){
+  if(nastavenia.limityVypnute){$('limitNote').innerHTML='<b>Limity sú vypnuté.</b> Každé predajné miesto si môže rezervovať ľubovoľný počet vozidiel.';return;}
+  const groups=Object.keys(GRP_TOTAL).sort();
+  const chips=groups.map(g=>{const lim=grpLimit(g); const u=DEALERS[me]?usedInGroup(me,g):null;
+    return `<span class="q${u!==null&&u>=lim?' full':''}">${esc(grpLabel(g))}: ${u!==null?u+' / ':''}${lim} ks</span>`;}).join('');
+  $('limitNote').innerHTML=`<b>Férové limity:</b> aby sa autá dostali ku všetkým ${POCET_MIEST} predajným miestam, jedno miesto si môže rezervovať najviac <b>${CELKOVY_LIMIT}</b> áut spolu a v každej skupine (model, pohon, výbava) najviac počet áut v skupine delený počtom predajných miest, zaokrúhlené nahor.<div class="quota">${chips}</div>`;
+}
+function renderOffer(){
+  const L=filtered();
+  if(!L.length){$('view').innerHTML='<div class="empty"><strong>Žiadne voľné vozidlá</strong>Pre zvolený filter nie je voľné žiadne auto. Skús zmeniť filter.</div>';return;}
+  $('view').innerHTML=`<div class="vtable-box"><table class="vt"><thead><tr><th>Model</th><th>Pohon</th><th>Výbava</th><th>Farba</th><th>Interiér</th><th>Špecifikácia</th><th>VIN</th><th></th></tr></thead><tbody>`+
+    L.map(v=>{const c=canReserve(v);
+      const btn=me==='ADMIN'?'':`<button class="btn-res" data-vin="${esc(v.vin)}"${c.ok?'':' disabled title="'+esc(c.why)+'"'}>${c.ok?'Rezervovať':(c.closed?'Od 15:00':'Limit vyčerpaný')}</button>`;
+      return `<tr><td class="m">${esc(v.model)}</td><td>${esc(v.typ)}<div class="sub">${esc(v.motor)}</div></td><td>${esc(v.vybava)}</td><td><span class="col">${swatch(v.farba)}${esc(v.farba)}</span></td><td>${esc(v.interier)}</td><td class="sub">${esc(v.spec)}</td><td class="mono sub">${esc(v.vin)}</td><td>${btn}</td></tr>`;}).join('')+
+    `</tbody></table></div>`;
+  $('view').querySelectorAll('.btn-res[data-vin]').forEach(b=>b.addEventListener('click',()=>openReserve(b.dataset.vin)));
+}
+function renderRez(onlyMine){
+  const rows=Object.entries(rez).filter(([vin,r])=>!onlyMine||r.dealer===me).sort((a,b)=>(a[1].cas||'').localeCompare(b[1].cas||''));
+  if(!rows.length){$('view').innerHTML=`<div class="empty"><strong>${onlyMine?'Zatiaľ nemáš žiadnu rezerváciu':'Zatiaľ nie sú žiadne rezervácie'}</strong>${onlyMine?'V záložke Voľné vozidlá klikni pri aute na Rezervovať.':'Rezervácie dílerov sa tu zobrazia hneď, ako ich vytvoria.'}</div>`;return;}
+  const adm=me==='ADMIN';
+  $('view').innerHTML=`<div class="vtable-box"><table class="vt"><thead><tr>${adm?'<th>Predajné miesto</th>':''}<th>Vozidlo</th><th>VIN</th><th>Kontakt</th><th>Účel</th><th>Rezervované</th><th>Stav</th><th></th></tr></thead><tbody>`+
+    rows.map(([vin,r])=>{const v=byVin[vin]||{};
+      const st=r.stav==='potvrdene'?'<span class="badge b-green">potvrdené</span>':'<span class="badge b-amber">čaká na potvrdenie</span>';
+      let act='';
+      if(adm){act=(r.stav!=='potvrdene'?`<button class="btn-sm ok" data-act="ok" data-vin="${esc(vin)}">Potvrdiť</button>`:'')+`<button class="btn-sm no" data-act="del" data-vin="${esc(vin)}">Zrušiť</button>`;}
+      else if(r.stav!=='potvrdene'){act=`<button class="btn-sm no" data-act="del" data-vin="${esc(vin)}">Zrušiť rezerváciu</button>`;}
+      return `<tr>${adm?`<td><b>${esc(dLabel(r.dealer))}</b><div class="sub">${esc(r.dealer)}</div></td>`:''}<td><span class="m">${esc(v.model)} ${esc(v.typ)} ${esc(v.vybava)}</span><div class="col sub">${swatch(v.farba)}${esc(v.farba)} · ${esc(v.interier)}</div></td><td class="mono sub">${esc(vin)}</td><td>${esc(r.kontakt)}<div class="sub">${esc(r.telefon)}</div></td><td>${esc(r.ucel)}${r.poznamka?`<div class="sub">${esc(r.poznamka)}</div>`:''}</td><td class="sub">${esc(fmtTime(r.cas))}</td><td>${st}</td><td><div class="actions-cell">${act}</div></td></tr>`;}).join('')+
+    `</tbody></table></div>`;
+  $('view').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>b.dataset.act==='ok'?confirmRez(b.dataset.vin):askCancel(b.dataset.vin)));
+}
+
+/* ---------- MODALS ---------- */
+function modal(html){$('modalHost').innerHTML=`<div class="overlay" id="ov"><div class="modal" role="dialog" aria-modal="true">${html}</div></div>`;
+  $('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))closeModal();});}
+function closeModal(){$('modalHost').innerHTML='';}
+function openReserve(vin){
+  const v=byVin[vin]; const c=canReserve(v); if(!c.ok){toast('Nedá sa rezervovať: '+c.why);return;}
+  const last=JSON.parse(store('rez_kontakt_'+me)||'{}');
+  modal(`<div class="m-head"><h3>Rezervovať vozidlo</h3><button class="m-close" data-close aria-label="Zavrieť">×</button></div>
+  <div class="m-body">
+    <dl class="kv"><dt>Vozidlo</dt><dd>${esc(v.model)} ${esc(v.typ)} ${esc(v.vybava)}</dd><dt>Farba / interiér</dt><dd>${esc(v.farba)} / ${esc(v.interier)}</dd><dt>Špecifikácia</dt><dd>${esc(v.spec||'—')}</dd><dt>VIN</dt><dd class="mono">${esc(v.vin)}</dd></dl>
+    <div class="form-grid">
+      <div class="fld"><label for="rKontakt">Kontaktná osoba</label><input id="rKontakt" value="${esc(last.k||'')}"></div>
+      <div class="fld"><label for="rTel">Telefón</label><input id="rTel" value="${esc(last.t||'')}"></div>
+      <div class="fld full"><label for="rUcel">Účel</label><select id="rUcel"><option>Pre konkrétneho zákazníka</option><option>Na sklad</option><option>Predvádzacie vozidlo</option></select></div>
+      <div class="fld full"><label for="rPozn">Poznámka (nepovinné)</label><textarea id="rPozn" placeholder="Napr. meno zákazníka alebo termín odberu"></textarea></div>
+    </div>
+    <p class="err hidden" id="rErr" style="color:var(--red);font-size:12.5px;font-weight:600"></p>
+  </div>
+  <div class="m-foot"><button class="btn-ghost" data-close>Zrušiť</button><button class="btn-primary" id="rSave">Rezervovať</button></div>`);
+  $('rSave').addEventListener('click',()=>saveReserve(vin));
+}
+function saveReserve(vin){
+  const k=$('rKontakt').value.trim(), t=$('rTel').value.trim();
+  if(!k||!t){$('rErr').textContent='Vyplň kontaktnú osobu a telefón.';$('rErr').classList.remove('hidden');return;}
+  const c=canReserve(byVin[vin]); if(!c.ok){$('rErr').textContent='Nedá sa rezervovať: '+c.why;$('rErr').classList.remove('hidden');return;}
+  store('rez_kontakt_'+me,JSON.stringify({k,t}));
+  const data={dealer:me,kontakt:k,telefon:t,ucel:$('rUcel').value,poznamka:$('rPozn').value.trim(),cas:new Date().toISOString(),stav:'rezervovane'};
+  if(DEMO){ if(rez[vin]){toast('Toto auto si medzitým rezervoval niekto iný.');closeModal();return;} rez[vin]=data; saveDemo(); closeModal(); toast('Vozidlo je rezervované'); render(); return; }
+  db.ref(NODE+'/rezervacie/'+vin).transaction(cur=>cur?undefined:data,(err,committed)=>{
+    if(err){toast('Rezerváciu sa nepodarilo uložiť. Skús to znova.');return;}
+    if(!committed){toast('Toto auto si medzitým rezervoval niekto iný.');closeModal();return;}
+    closeModal(); toast('Vozidlo je rezervované');
+  });
+}
+function askCancel(vin){
+  const v=byVin[vin]||{};
+  modal(`<div class="m-head"><h3>Zrušiť rezerváciu?</h3><button class="m-close" data-close aria-label="Zavrieť">×</button></div>
+  <div class="m-body"><p>${esc(v.model)} ${esc(v.typ)} ${esc(v.vybava)}, ${esc(v.farba)} (VIN ${esc(vin)}) sa vráti medzi voľné vozidlá.</p></div>
+  <div class="m-foot"><button class="btn-ghost" data-close>Ponechať</button><button class="btn-primary" id="cDo">Zrušiť rezerváciu</button></div>`);
+  $('cDo').addEventListener('click',()=>{
+    if(DEMO){delete rez[vin];saveDemo();closeModal();toast('Rezervácia je zrušená');render();return;}
+    db.ref(NODE+'/rezervacie/'+vin).remove().then(()=>{closeModal();toast('Rezervácia je zrušená');}).catch(()=>toast('Nepodarilo sa zrušiť.'));
+  });
+}
+function confirmRez(vin){
+  if(DEMO){rez[vin].stav='potvrdene';saveDemo();toast('Rezervácia je potvrdená');render();return;}
+  db.ref(NODE+'/rezervacie/'+vin+'/stav').set('potvrdene').then(()=>toast('Rezervácia je potvrdená')).catch(()=>toast('Nepodarilo sa potvrdiť.'));
+}
+function toggleLimits(){
+  const nv=!nastavenia.limityVypnute;
+  if(DEMO){nastavenia.limityVypnute=nv;render();return;}
+  db.ref(NODE+'/nastavenia/limityVypnute').set(nv);
+}
+function rezRows(){
+  const head=['Predajné miesto','Kód','VIN','Model','Pohon','Výbava','Farba','Interiér','Špecifikácia','Kontakt','Telefón','Účel','Poznámka','Rezervované','Stav'];
+  const rows=Object.entries(rez).sort((a,b)=>(a[1].dealer+a[1].cas).localeCompare(b[1].dealer+b[1].cas)).map(([vin,r])=>{const v=byVin[vin]||{};return [dLabel(r.dealer),r.dealer,vin,v.model,v.typ,v.vybava,v.farba,v.interier,v.spec,r.kontakt,r.telefon,r.ucel,r.poznamka||'',fmtTime(r.cas),r.stav==='potvrdene'?'potvrdené':'čaká'];});
+  return [head,...rows];
+}
+function exportRez(){
+  if(!Object.keys(rez).length){toast('Zatiaľ nie sú žiadne rezervácie.');return;}
+  const csv='\ufeff'+rezRows().map(r=>r.map(x=>'"'+String(x==null?'':x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const d=new Date();a.download='Rezervacie_CZ_'+d.toISOString().slice(0,10)+'.csv';document.body.appendChild(a);a.click();a.remove();toast('Export sa sťahuje');}
+  catch(e){toast('Sťahovanie tu nefunguje, použi Kopírovať do Excelu.');}
+}
+function copyRez(){
+  const tsv=rezRows().map(r=>r.map(x=>String(x==null?'':x).replace(/\t|\n/g,' ')).join('\t')).join('\n');
+  navigator.clipboard.writeText(tsv).then(()=>toast('Skopírované. Vlož do Excelu cez Ctrl+V.'),()=>toast('Kopírovanie tu nefunguje.'));
+}
+function copyRez_unused(){
+  const head=['Predajné miesto','Kód','VIN','Model','Pohon','Výbava','Farba','Interiér','Špecifikácia','Kontakt','Telefón','Účel','Poznámka','Rezervované','Stav'];
+  const rows=Object.entries(rez).map(([vin,r])=>{const v=byVin[vin]||{};return [dLabel(r.dealer),r.dealer,vin,v.model,v.typ,v.vybava,v.farba,v.interier,v.spec,r.kontakt,r.telefon,r.ucel,r.poznamka||'',fmtTime(r.cas),r.stav==='potvrdene'?'potvrdené':'čaká'];});
+  const tsv=[head,...rows].map(r=>r.map(x=>String(x==null?'':x).replace(/\t|\n/g,' ')).join('\t')).join('\n');
+  navigator.clipboard.writeText(tsv).then(()=>toast('Skopírované. Vlož do Excelu cez Ctrl+V.'),()=>toast('Kopírovanie tu nefunguje.'));
+}
+function renderStart(){
+  const el=$('startNote'); const open=isOpen();
+  el.classList.toggle('hidden',open);
+  if(!open){ const ms=START.getTime()-now(); const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000);
+    el.innerHTML=`<span>Rezervácie sa spúšťajú <b style="font-size:inherit">dnes o 15:00</b>. Ponuku si môžeš pozrieť už teraz.</span><b>${h>0?h+' h ':''}${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</b>`; }
+}
+let wasOpen=null;
+setInterval(()=>{ if(!me) return; const o=isOpen(); if(o!==wasOpen){wasOpen=o; render();} else if(!o) renderStart(); },1000);
+boot();
+</script>
+
+<script>
+/* logá sa načítajú z Burzy (index.html v tom istom repozitári) */
+fetch('./index.html').then(r=>r.text()).then(h=>{const u=[...new Set((h.match(/data:image\/png;base64,[A-Za-z0-9+\/=]+/g)||[]))];
+ document.querySelectorAll('img[data-logo]').forEach(i=>{const s=i.dataset.logo==='oj'?u[0]:u[1]; if(s) i.src=s; else i.style.display='none';});}).catch(()=>document.querySelectorAll('img[data-logo]').forEach(i=>i.style.display='none'));
+</script>
+</body></html>
