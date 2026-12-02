@@ -326,12 +326,15 @@ const CODES = {
 };
 const ADMIN_PARAM = 'ga2026';
 
-/* Limit: na jedno predajné miesto najviac ceil(počet áut v skupine / počet predajných miest)
-   v každej skupine model + pohon + výbava, spolu najviac CELKOVY_LIMIT áut. */
-const CELKOVY_LIMIT = 7;
+/* 2. KOLO: v ponuke sú len autá, ktoré sa nerezervovali v 1. kole (rezervácie bez poľa kolo = 1. kolo).
+   Limity platia len na rezervácie 2. kola: na jedno predajné miesto najviac ceil(voľné autá v skupine / počet miest)
+   v každej skupine model + pohon + výbava, spolu najviac CELKOVY_LIMIT áut (= ceil(voľné autá / počet miest)). */
+const KOLO = 2;
+let CELKOVY_LIMIT = 6;
 
 /* Začiatok rezervácií (čas Bratislava). Pred týmto časom vidia díleri ponuku, ale rezervovať nemôžu. */
-const START = new Date('2026-12-01T15:00:00+01:00');
+const START = new Date('2026-12-02T11:00:00+01:00');
+const START_TXT = '11:00';
 let timeOffset=0;
 const now=()=>Date.now()+timeOffset;
 const isOpen=()=>now()>=START.getTime();
@@ -357,20 +360,24 @@ const dLabel=c=>DEALERS[c]?`${DEALERS[c].name} — ${DEALERS[c].city}`:(c==='ADM
 const POCET_MIEST=Object.keys(DEALERS).length;
 const grp=v=>`${v.model}|${v.typ}|${v.vybava}`;
 const grpLabel=g=>{const [m,t,vy]=g.split('|'); return `${m} ${t} ${vy}`;};
-const GRP_TOTAL={}; VOZIDLA.forEach(v=>{GRP_TOTAL[grp(v)]=(GRP_TOTAL[grp(v)]||0)+1;});
-const grpLimit=g=>Math.max(1,Math.ceil(GRP_TOTAL[g]/POCET_MIEST));
+const koloOf=r=>r&&r.kolo?r.kolo:1;
+/* ponuka 2. kola = všetky autá okrem tých, ktoré sú rezervované z 1. kola */
+const POOL=()=>VOZIDLA.filter(v=>!(rez[v.vin]&&koloOf(rez[v.vin])<KOLO));
+let GRP_TOTAL={};
+function recalcPool(){const P=POOL(); GRP_TOTAL={}; P.forEach(v=>{GRP_TOTAL[grp(v)]=(GRP_TOTAL[grp(v)]||0)+1;}); CELKOVY_LIMIT=Math.max(1,Math.ceil(P.length/POCET_MIEST)); return P;}
+const grpLimit=g=>Math.max(1,Math.ceil((GRP_TOTAL[g]||0)/POCET_MIEST));
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
 function swatch(f){const p=HEX2[f]; const st=p?`background:linear-gradient(135deg,${p[0]} 0 50%,${p[1]} 50% 100%)`:`background:${HEX[f]||'#999'}`; return `<span class="swatch" style="${st}"></span>`;}
 function fmtTime(iso){if(!iso)return'';const d=new Date(iso);return d.toLocaleDateString('sk-SK')+' '+d.toLocaleTimeString('sk-SK',{hour:'2-digit',minute:'2-digit'});}
 const byVin=Object.fromEntries(VOZIDLA.map(v=>[v.vin,v]));
 const myRez=()=>Object.entries(rez).filter(([k,r])=>r.dealer===me);
-const usedInGroup=(dealer,g)=>Object.entries(rez).filter(([vin,r])=>r.dealer===dealer&&byVin[vin]&&grp(byVin[vin])===g).length;
-const usedTotal=dealer=>Object.values(rez).filter(r=>r.dealer===dealer).length;
+const usedInGroup=(dealer,g)=>Object.entries(rez).filter(([vin,r])=>r.dealer===dealer&&koloOf(r)===KOLO&&byVin[vin]&&grp(byVin[vin])===g).length;
+const usedTotal=dealer=>Object.values(rez).filter(r=>r.dealer===dealer&&koloOf(r)===KOLO).length;
 function canReserve(v){
   if(rez[v.vin]) return {ok:false,why:'rezervované'};
   if(!DEALERS[me]) return {ok:false,why:''};
-  if(!isOpen()) return {ok:false,why:'rezervácie začínajú o 15:00',closed:true};
+  if(!isOpen()) return {ok:false,why:'rezervácie začínajú o '+START_TXT,closed:true};
   if(nastavenia.limityVypnute) return {ok:true};
   const g=grp(v);
   if(usedInGroup(me,g)>=grpLimit(g)) return {ok:false,why:`limit ${grpLimit(g)} ks pre ${grpLabel(g)}`};
@@ -442,19 +449,19 @@ function renderChips(){
   $('modelChips').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{filter.model=b.dataset.m;renderChips();render();}));
 }
 function filtered(){
-  return VOZIDLA.filter(v=>!rez[v.vin]
+  return POOL().filter(v=>!rez[v.vin]
     &&(!filter.model||v.model===filter.model)&&(!filter.typ||v.typ===filter.typ)
     &&(!filter.vybava||v.vybava===filter.vybava)&&(!filter.farba||v.farba===filter.farba)
     &&(!filter.q||(v.vin+' '+v.spec+' '+v.farba).toLowerCase().includes(filter.q)));
 }
 function render(){
   if(!me) return;
-  const free=VOZIDLA.filter(v=>!rez[v.vin]).length, all=Object.keys(rez).length;
+  const P=recalcPool(); const free=P.filter(v=>!rez[v.vin]).length, all=Object.keys(rez).length;
   const conf=Object.values(rez).filter(r=>r.stav==='potvrdene').length;
   const mine=me==='ADMIN'?0:myRez().length;
   const sums=me==='ADMIN'
-    ?[[VOZIDLA.length,'vozidiel v ponuke'],[free,'voľných'],[all-conf,'čaká na potvrdenie'],[conf,'potvrdených']]
-    :[[free,'voľných vozidiel'],[mine,'mojich rezervácií'],[nastavenia.limityVypnute?'bez limitu':(CELKOVY_LIMIT-usedTotal(me)),'môžem ešte rezervovať']];
+    ?[[P.length,'vozidiel v ponuke 2. kola'],[free,'voľných'],[all-conf,'čaká na potvrdenie'],[conf,'potvrdených']]
+    :[[free,'voľných vozidiel'],[mine,'mojich rezervácií'],[nastavenia.limityVypnute?'bez limitu':(CELKOVY_LIMIT-usedTotal(me)),'môžem ešte rezervovať v 2. kole']];
   $('summary').innerHTML=sums.map(([n,l])=>`<div class="sum"><b>${esc(n)}</b><span>${esc(l)}</span></div>`).join('');
   renderLimitNote();
   renderStart();
@@ -464,17 +471,17 @@ function render(){
 }
 function renderLimitNote(){
   if(nastavenia.limityVypnute){$('limitNote').innerHTML='<b>Limity sú vypnuté.</b> Každé predajné miesto si môže rezervovať ľubovoľný počet vozidiel.';return;}
-  const groups=Object.keys(GRP_TOTAL).sort();
+  const groups=Object.keys(GRP_TOTAL).filter(g=>GRP_TOTAL[g]>0).sort();
   const chips=groups.map(g=>{const lim=grpLimit(g); const u=DEALERS[me]?usedInGroup(me,g):null;
     return `<span class="q${u!==null&&u>=lim?' full':''}">${esc(grpLabel(g))}: ${u!==null?u+' / ':''}${lim} ks</span>`;}).join('');
-  $('limitNote').innerHTML=`<b>Férové limity:</b> aby sa autá dostali ku všetkým ${POCET_MIEST} predajným miestam, jedno miesto si môže rezervovať najviac <b>${CELKOVY_LIMIT}</b> áut spolu a v každej skupine (model, pohon, výbava) najviac počet áut v skupine delený počtom predajných miest, zaokrúhlené nahor.<div class="quota">${chips}</div>`;
+  $('limitNote').innerHTML=`<b>2. kolo – férové limity:</b> v ponuke sú autá, ktoré zostali voľné po 1. kole. Rezervácie z 1. kola sa do limitu nerátajú. Aby sa autá dostali ku všetkým ${POCET_MIEST} predajným miestam, jedno miesto si v 2. kole môže rezervovať najviac <b>${CELKOVY_LIMIT}</b> áut spolu a v každej skupine (model, pohon, výbava) najviac počet áut v skupine delený počtom predajných miest, zaokrúhlené nahor.<div class="quota">${chips}</div>`;
 }
 function renderOffer(){
   const L=filtered();
   if(!L.length){$('view').innerHTML='<div class="empty"><strong>Žiadne voľné vozidlá</strong>Pre zvolený filter nie je voľné žiadne auto. Skús zmeniť filter.</div>';return;}
   $('view').innerHTML=`<div class="vtable-box"><table class="vt"><thead><tr><th>Model</th><th>Pohon</th><th>Výbava</th><th>Farba</th><th>Interiér</th><th>Špecifikácia</th><th>VIN</th><th></th></tr></thead><tbody>`+
     L.map(v=>{const c=canReserve(v);
-      const btn=me==='ADMIN'?'':`<button class="btn-res" data-vin="${esc(v.vin)}"${c.ok?'':' disabled title="'+esc(c.why)+'"'}>${c.ok?'Rezervovať':(c.closed?'Od 15:00':'Limit vyčerpaný')}</button>`;
+      const btn=me==='ADMIN'?'':`<button class="btn-res" data-vin="${esc(v.vin)}"${c.ok?'':' disabled title="'+esc(c.why)+'"'}>${c.ok?'Rezervovať':(c.closed?'Od '+START_TXT:'Limit vyčerpaný')}</button>`;
       return `<tr><td class="m">${esc(v.model)}</td><td>${esc(v.typ)}<div class="sub">${esc(v.motor)}</div></td><td>${esc(v.vybava)}</td><td><span class="col">${swatch(v.farba)}${esc(v.farba)}</span></td><td>${esc(v.interier)}</td><td class="sub">${esc(v.spec)}</td><td class="mono sub">${esc(v.vin)}</td><td>${btn}</td></tr>`;}).join('')+
     `</tbody></table></div>`;
   $('view').querySelectorAll('.btn-res[data-vin]').forEach(b=>b.addEventListener('click',()=>openReserve(b.dataset.vin)));
@@ -489,7 +496,7 @@ function renderRez(onlyMine){
       let act='';
       if(adm){act=(r.stav!=='potvrdene'?`<button class="btn-sm ok" data-act="ok" data-vin="${esc(vin)}">Potvrdiť</button>`:'')+`<button class="btn-sm no" data-act="del" data-vin="${esc(vin)}">Zrušiť</button>`;}
       else if(r.stav!=='potvrdene'){act=`<button class="btn-sm no" data-act="del" data-vin="${esc(vin)}">Zrušiť rezerváciu</button>`;}
-      return `<tr>${adm?`<td><b>${esc(dLabel(r.dealer))}</b><div class="sub">${esc(r.dealer)}</div></td>`:''}<td><span class="m">${esc(v.model)} ${esc(v.typ)} ${esc(v.vybava)}</span><div class="col sub">${swatch(v.farba)}${esc(v.farba)} · ${esc(v.interier)}</div></td><td class="mono sub">${esc(vin)}</td><td>${esc(r.kontakt)}<div class="sub">${esc(r.telefon)}</div></td><td>${esc(r.ucel)}${r.poznamka?`<div class="sub">${esc(r.poznamka)}</div>`:''}</td><td class="sub">${esc(fmtTime(r.cas))}</td><td>${st}</td><td><div class="actions-cell">${act}</div></td></tr>`;}).join('')+
+      return `<tr>${adm?`<td><b>${esc(dLabel(r.dealer))}</b><div class="sub">${esc(r.dealer)}</div></td>`:''}<td><span class="m">${esc(v.model)} ${esc(v.typ)} ${esc(v.vybava)}</span><div class="col sub">${swatch(v.farba)}${esc(v.farba)} · ${esc(v.interier)}</div></td><td class="mono sub">${esc(vin)}</td><td>${esc(r.kontakt)}<div class="sub">${esc(r.telefon)}</div></td><td>${esc(r.ucel)}${r.poznamka?`<div class="sub">${esc(r.poznamka)}</div>`:''}</td><td class="sub">${esc(fmtTime(r.cas))}<div>${koloOf(r)}. kolo</div></td><td>${st}</td><td><div class="actions-cell">${act}</div></td></tr>`;}).join('')+
     `</tbody></table></div>`;
   $('view').querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>b.dataset.act==='ok'?confirmRez(b.dataset.vin):askCancel(b.dataset.vin)));
 }
@@ -520,7 +527,7 @@ function saveReserve(vin){
   if(!k||!t){$('rErr').textContent='Vyplň kontaktnú osobu a telefón.';$('rErr').classList.remove('hidden');return;}
   const c=canReserve(byVin[vin]); if(!c.ok){$('rErr').textContent='Nedá sa rezervovať: '+c.why;$('rErr').classList.remove('hidden');return;}
   store('rez_kontakt_'+me,JSON.stringify({k,t}));
-  const data={dealer:me,kontakt:k,telefon:t,ucel:$('rUcel').value,poznamka:$('rPozn').value.trim(),cas:new Date().toISOString(),stav:'rezervovane'};
+  const data={dealer:me,kontakt:k,telefon:t,ucel:$('rUcel').value,poznamka:$('rPozn').value.trim(),cas:new Date().toISOString(),stav:'rezervovane',kolo:KOLO};
   if(DEMO){ if(rez[vin]){toast('Toto auto si medzitým rezervoval niekto iný.');closeModal();return;} rez[vin]=data; saveDemo(); closeModal(); toast('Vozidlo je rezervované'); render(); return; }
   db.ref(NODE+'/rezervacie/'+vin).transaction(cur=>cur?undefined:data,(err,committed)=>{
     if(err){toast('Rezerváciu sa nepodarilo uložiť. Skús to znova.');return;}
@@ -548,8 +555,8 @@ function toggleLimits(){
   db.ref(NODE+'/nastavenia/limityVypnute').set(nv);
 }
 function rezRows(){
-  const head=['Predajné miesto','Kód','VIN','Model','Pohon','Výbava','Farba','Interiér','Špecifikácia','Kontakt','Telefón','Účel','Poznámka','Rezervované','Stav'];
-  const rows=Object.entries(rez).sort((a,b)=>(a[1].dealer+a[1].cas).localeCompare(b[1].dealer+b[1].cas)).map(([vin,r])=>{const v=byVin[vin]||{};return [dLabel(r.dealer),r.dealer,vin,v.model,v.typ,v.vybava,v.farba,v.interier,v.spec,r.kontakt,r.telefon,r.ucel,r.poznamka||'',fmtTime(r.cas),r.stav==='potvrdene'?'potvrdené':'čaká'];});
+  const head=['Predajné miesto','Kód','VIN','Model','Pohon','Výbava','Farba','Interiér','Špecifikácia','Kontakt','Telefón','Účel','Poznámka','Rezervované','Stav','Kolo'];
+  const rows=Object.entries(rez).sort((a,b)=>(a[1].dealer+a[1].cas).localeCompare(b[1].dealer+b[1].cas)).map(([vin,r])=>{const v=byVin[vin]||{};return [dLabel(r.dealer),r.dealer,vin,v.model,v.typ,v.vybava,v.farba,v.interier,v.spec,r.kontakt,r.telefon,r.ucel,r.poznamka||'',fmtTime(r.cas),r.stav==='potvrdene'?'potvrdené':'čaká',koloOf(r)+'. kolo'];});
   return [head,...rows];
 }
 function exportRez(){
@@ -586,7 +593,7 @@ function renderStart(){
   const el=$('startNote'); const open=isOpen();
   el.classList.toggle('hidden',open);
   if(!open){ const ms=START.getTime()-now(); const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000);
-    el.innerHTML=`<span>Rezervácie sa spúšťajú <b style="font-size:inherit">dnes o 15:00</b>. Ponuku si môžeš pozrieť už teraz.</span><b>${h>0?h+' h ':''}${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</b>`; }
+    el.innerHTML=`<span>2. kolo rezervácií sa spúšťa <b style="font-size:inherit">dnes o ${START_TXT}</b>. Ponuku si môžeš pozrieť už teraz.</span><b>${h>0?h+' h ':''}${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</b>`; }
 }
 let wasOpen=null;
 setInterval(()=>{ if(!me) return; const o=isOpen(); if(o!==wasOpen){wasOpen=o; render();} else if(!o) renderStart(); },1000);
